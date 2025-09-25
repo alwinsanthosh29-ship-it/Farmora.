@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Farmora - Farmer Support App</title>
+<style>
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  margin: 0;
+  padding: 0;
+  background: #e6f2ea;
+}
+header {
+  background: #2e7d32;
+  color: white;
+  padding: 20px;
+  text-align: center;
+  font-size: 1.8em;
+  font-weight: bold;
+}
+.container {max-width: 900px; margin:auto; padding:20px;}
+section {
+  background:white; padding:20px; margin:20px 0; border-radius:12px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1); transition: transform 0.2s;
+}
+section:hover {transform: translateY(-3px);}
+input, select, button {
+  padding:10px; margin:8px 0; width:100%; border:1px solid #ccc; border-radius:8px; font-size:1em;
+}
+button {
+  background:#2e7d32; color:white; border:none; cursor:pointer; font-weight:bold; transition:background 0.2s;
+}
+button:hover {background:#1b5e20;}
+.hidden{display:none;}
+.error{color:red; font-size:0.9em;}
+.listing{border:1px solid #ddd; padding:10px; margin:10px 0; border-radius:8px; background:#f9fff9;}
+.verified{color:green;font-weight:bold;}
+.logout-btn{background:#c62828;margin-bottom:15px;}
+.logout-btn:hover{background:#8e0000;}
+.lang-toggle{background:#1976d2;margin-bottom:15px;}
+.lang-toggle:hover{background:#0d47a1;}
+h2{font-size:1.4em;margin-bottom:10px;}
+</style>
+</head>
+<body>
+
+<header id="app-header">🌱 Farmora</header>
+
+<div class="container">
+
+<!-- Language Toggle -->
+<button class="lang-toggle" id="lang-btn">English / हिंदी / മലയാളം / தமிழ்</button>
+
+<!-- LOGIN -->
+<section id="login-section">
+<h2 id="login-title">Login</h2>
+<label for="email" id="email-label">Email</label>
+<input type="email" id="email" placeholder="Enter email">
+<label for="password" id="password-label">Password</label>
+<input type="password" id="password" placeholder="Enter password">
+<button id="login-btn">Login</button>
+<p id="login-error" class="error"></p>
+<p><b>Demo Credentials:</b> Email: farmora@example.com | Password: 12345</p>
+</section>
+
+<!-- MAIN APP -->
+<div id="app-section" class="hidden">
+<button class="logout-btn" id="logout-btn">Logout</button>
+
+<!-- Finance -->
+<section>
+<h2 id="finance-title">💰 Expenditure & Profit Tracker</h2>
+<label for="income" id="income-label">Total Income</label>
+<input type="number" id="income" placeholder="Enter income">
+<label for="expenses" id="expenses-label">Total Expenses</label>
+<input type="number" id="expenses" placeholder="Enter expenses">
+<button id="calculate-btn">Calculate</button>
+<p id="finance-result"></p>
+</section>
+
+<!-- Subsidy -->
+<section>
+<h2 id="subsidy-title">📜 Subsidy & Scheme Insights</h2>
+<label for="crop" id="crop-label">Select Crop</label>
+<select id="crop">
+<option value="wheat">Wheat</option>
+<option value="rice">Rice</option>
+<option value="cotton">Cotton</option>
+<option value="tomato">Tomato</option>
+<option value="maize">Maize</option>
+</select>
+<button id="subsidy-btn">Check Subsidy</button>
+<p id="subsidy-result"></p>
+</section>
+
+<!-- Marketplace -->
+<section>
+<h2 id="market-title">🛒 Marketplace</h2>
+<label for="product-name" id="product-name-label">Product Name</label>
+<input type="text" id="product-name" placeholder="Enter product name">
+<label for="product-price" id="product-price-label">Price</label>
+<input type="number" id="product-price" placeholder="Enter price">
+<label for="verified" id="verified-label">Verified Seller?</label>
+<select id="verified">
+<option value="yes">Yes</option>
+<option value="no">No</option>
+</select>
+<button id="add-listing-btn">Add Listing</button>
+<div id="market-listings"></div>
+</section>
+
+<!-- Soil & Crop Request -->
+<section>
+<h2 id="request-title">🧪 Soil & Crop Health Test Request</h2>
+<p id="request-desc">Fill your details to request a soil or crop health test.</p>
+<label for="farmer-name" id="farmer-name-label">Farmer Name</label>
+<input type="text" id="farmer-name" placeholder="Enter your name">
+<label for="farmer-crop" id="farmer-crop-label">Crop Name</label>
+<input type="text" id="farmer-crop" placeholder="Enter crop name">
+<label for="request-details" id="request-details-label">Request</label>
+<input type="text" id="request-details" placeholder="E.g., check soil nutrients, crop health">
+<button id="submit-request-btn">Submit Request</button>
+<div id="request-list"></div>
+</section>
+
+<!-- Weather -->
+<section>
+<h2 id="weather-title">🌤️ Weather Info</h2>
+<input type="text" id="city" placeholder="Enter city name" />
+<button id="weather-btn">Get Weather</button>
+<div class="weather-info" id="weather-info"></div>
+</section>
+
+</div>
+</div>
+
+<script>
+let currentLang = localStorage.getItem('lang') || 'en';
+let loggedIn = localStorage.getItem('loggedIn') === 'true';
+
+// ----------------- LANGUAGE DATA -----------------
+const langText = {
+  en: {
+    header: "🌱 Farmora",
+    loginTitle: "Login",
+    email: "Email",
+    password: "Password",
+    loginBtn: "Login",
+    logoutBtn: "Logout",
+    loginError: "Invalid email or password!",
+    loginSuccess: "Login successful!",
+    logoutMsg: "Logged out!",
+    financeTitle: "💰 Expenditure & Profit Tracker",
+    incomeLabel: "Total Income",
+    expensesLabel: "Total Expenses",
+    calculateBtn: "Calculate",
+    subsidyTitle: "📜 Subsidy & Scheme Insights",
+    cropLabel: "Select Crop",
+    subsidyBtn: "Check Subsidy",
+    marketTitle: "🛒 Marketplace",
+    productName: "Product Name",
+    productPrice: "Price",
+    verified: "Verified Seller?",
+    addListing: "Add Listing",
+    requestTitle: "🧪 Soil & Crop Health Test Request",
+    requestDesc: "Fill your details to request a soil or crop health test.",
+    farmerName: "Farmer Name",
+    farmerCrop: "Crop Name",
+    requestDetails: "Request",
+    submitRequest: "Submit Request",
+    weatherTitle: "🌤️ Weather Info",
+    weatherBtn: "Get Weather",
+    fillFields: "Please fill all fields!"
+  },
+  hi: {
+    header: "🌱 किसान सहायता ऐप",
+    loginTitle: "लॉगिन",
+    email: "ईमेल",
+    password: "पासवर्ड",
+    loginBtn: "लॉगिन",
+    logoutBtn: "लॉगआउट",
+    loginError: "अमान्य ईमेल या पासवर्ड!",
+    loginSuccess: "सफलतापूर्वक लॉगिन हुआ!",
+    logoutMsg: "लॉगआउट हुआ!",
+    financeTitle: "💰 व्यय और लाभ ट्रैकर",
+    incomeLabel: "कुल आय",
+    expensesLabel: "कुल खर्च",
+    calculateBtn: "गणना करें",
+    subsidyTitle: "📜 सब्सिडी और योजना जानकारी",
+    cropLabel: "फसल चुनें",
+    subsidyBtn: "सब्सिडी देखें",
+    marketTitle: "🛒 मार्केटप्लेस",
+    productName: "उत्पाद का नाम",
+    productPrice: "मूल्य",
+    verified: "सत्यापित विक्रेता?",
+    addListing: "लिस्टिंग जोड़ें",
+    requestTitle: "🧪 मिट्टी और फसल स्वास्थ्य जांच अनुरोध",
+    requestDesc: "मिट्टी या फसल स्वास्थ्य जांच के लिए विवरण भरें।",
+    farmerName: "किसान का नाम",
+    farmerCrop: "फसल का नाम",
+    requestDetails: "अनुरोध",
+    submitRequest: "जमा करें",
+    weatherTitle: "🌤️ मौसम जानकारी",
+    weatherBtn: "मौसम देखें",
+    fillFields: "सभी फ़ील्ड भरें!"
+  },
+  ml: {
+    header: "🌱 കർഷക പിന്തുണ ആപ്പ്",
+    loginTitle: "ലോഗിൻ",
+    email: "ഇമെയിൽ",
+    password: "പാസ്വേഡ്",
+    loginBtn: "ലോഗിൻ",
+    logoutBtn: "ലോഗ്ഔട്ട്",
+    loginError: "അസാധുവായ ഇമെയിൽ അല്ലെങ്കിൽ പാസ്‌വേഡ്!",
+    loginSuccess: "ലോഗിൻ വിജയകരമായി!",
+    logoutMsg: "ലോഗ്ഔട്ട് പൂർത്തിയായി!",
+    financeTitle: "💰 ചെലവ് & ലാഭ ട്രാക്കർ",
+    incomeLabel: "മൊത്തം വരുമാനം",
+    expensesLabel: "മൊത്തം ചെലവുകൾ",
+    calculateBtn: "ഗണിക്കുക",
+    subsidyTitle: "📜 സബ്സിഡി & സ്കീം വിവരങ്ങൾ",
+    cropLabel: "വളർച്ച തിരഞ്ഞെടുക്കുക",
+    subsidyBtn: "പരിശോധിക്കുക",
+    marketTitle: "🛒 മാർക്കറ്റ് പ്ലേസ്",
+    productName: "ഉൽപ്പന്നം പേര്",
+    productPrice: "വില",
+    verified: "പരിശോധിച്ച വിൽപ്പനക്കാരൻ?",
+    addListing: "ലിസ്റ്റിംഗ് ചേർക്കുക",
+    requestTitle: "🧪 മണ്ണ് & വിളയുടെ ആരോഗ്യ പരിശോധന അഭ്യർത്ഥന",
+    requestDesc: "മണ്ണ് അല്ലെങ്കിൽ വിളയുടെ ആരോഗ്യ പരിശോധനയ്ക്ക് വിവരങ്ങൾ നൽകുക.",
+    farmerName: "കർഷകന്റെ പേര്",
+    farmerCrop: "വളത്തിന്റെ പേര്",
+    requestDetails: "അഭ്യർത്ഥന",
+    submitRequest: "സമർപ്പിക്കുക",
+    weatherTitle: "🌤️ കാലാവസ്ഥ വിവരങ്ങൾ",
+    weatherBtn: "കാലാവസ്ഥ പരിശോധിക്കുക",
+    fillFields: "എല്ലാ ഫീൽഡുകളും പൂരിപ്പിക്കുക!"
+  },
+  ta: {
+    header: "🌱 விவசாயி ஆதரவு செயலி",
+    loginTitle: "உள்நுழைய",
+    email: "மின்னஞ்சல்",
+    password: "கடவுச்சொல்",
+    loginBtn: "உள்நுழைய",
+    logoutBtn: "வெளியேறு",
+    loginError: "தவறான மின்னஞ்சல் அல்லது கடவுச்சொல்!",
+    loginSuccess: "வெற்றிகரமாக உள்நுழைந்தது!",
+    logoutMsg: "வெளியேறியீர்கள்!",
+    financeTitle: "💰 செலவுகள் & லாப கண்காணிப்பு",
+    incomeLabel: "மொத்த வருமானம்",
+    expensesLabel: "மொத்த செலவுகள்",
+    calculateBtn: "கணக்கிடு",
+    subsidyTitle: "📜 நிவாரணம் & திட்ட தகவல்கள்",
+    cropLabel: "பயிரைத் தேர்ந்தெடு",
+    subsidyBtn: "நிவாரணத்தை பார்க்க",
+    marketTitle: "🛒 சந்தை",
+    productName: "பொருள் பெயர்",
+    productPrice: "விலை",
+    verified: "சரிபார்க்கப்பட்ட விற்பனையாளர்?",
+    addListing: "பட்டியலைச் சேர்க்கவும்",
+    requestTitle: "🧪 மண் & பயிர் ஆரோக்கிய சோதனை கோரிக்கை",
+    requestDesc: "மண் அல்லது பயிர் ஆரோக்கியச் சோதனைக்காக விவரங்களை நிரப்பவும்.",
+    farmerName: "விவசாயியின் பெயர்",
+    farmerCrop: "பயிர் பெயர்",
+    requestDetails: "கோரிக்கை",
+    submitRequest: "சமர்ப்பிக்கவும்",
+    weatherTitle: "🌤️ வானிலை தகவல்",
+    weatherBtn: "வானிலை பார்க்க",
+    fillFields: "அனைத்து புலங்களையும் நிரப்பவும்!"
+  }
+};
+
+// ----------------- UPDATE LANGUAGE -----------------
+function updateLanguage(){
+  const t = langText[currentLang];
+  document.getElementById("app-header").textContent = t.header;
+  document.getElementById("login-title").textContent = t.loginTitle;
+  document.getElementById("email-label").textContent = t.email;
+  document.getElementById("password-label").textContent = t.password;
+  document.getElementById("login-btn").textContent = t.loginBtn;
+  document.getElementById("logout-btn").textContent = t.logoutBtn;
+  document.getElementById("finance-title").textContent = t.financeTitle;
+  document.getElementById("income-label").textContent = t.incomeLabel;
+  document.getElementById("expenses-label").textContent = t.expensesLabel;
+  document.getElementById("calculate-btn").textContent = t.calculateBtn;
+  document.getElementById("subsidy-title").textContent = t.subsidyTitle;
+  document.getElementById("crop-label").textContent = t.cropLabel;
+  document.getElementById("subsidy-btn").textContent = t.subsidyBtn;
+  document.getElementById("market-title").textContent = t.marketTitle;
+  document.getElementById("product-name-label").textContent = t.productName;
+  document.getElementById("product-price-label").textContent = t.productPrice;
+  document.getElementById("verified-label").textContent = t.verified;
+  document.getElementById("add-listing-btn").textContent = t.addListing;
+  document.getElementById("request-title").textContent = t.requestTitle;
+  document.getElementById("request-desc").textContent = t.requestDesc;
+  document.getElementById("farmer-name-label").textContent = t.farmerName;
+  document.getElementById("farmer-crop-label").textContent = t.farmerCrop;
+  document.getElementById("request-details-label").textContent = t.requestDetails;
+  document.getElementById("submit-request-btn").textContent = t.submitRequest;
+  document.getElementById("weather-title").textContent = t.weatherTitle;
+  document.getElementById("weather-btn").textContent = t.weatherBtn;
+}
+
+// ----------------- LOGIN/LOGOUT -----------------
+function login(){
+  const email = document.getElementById("email").value;
+  const pass = document.getElementById("password").value;
+  const error = document.getElementById("login-error");
+  const t = langText[currentLang];
+  if(email==="farmora@example.com" && pass==="12345"){
+    localStorage.setItem('loggedIn','true');
+    document.getElementById("login-section").classList.add("hidden");
+    document.getElementById("app-section").classList.remove("hidden");
+    alert(t.loginSuccess);
+  } else {
+    error.textContent = t.loginError;
+  }
+}
+
+function logout(){
+  localStorage.setItem('loggedIn','false');
+  document.getElementById("app-section").classList.add("hidden");
+  document.getElementById("login-section").classList.remove("hidden");
+  document.getElementById("email").value="";
+  document.getElementById("password").value="";
+  document.getElementById("login-error").textContent="";
+  alert(langText[currentLang].logoutMsg);
+}
+
+// ----------------- FINANCE -----------------
+function calculateProfit(){
+  let income=parseFloat(document.getElementById("income").value)||0;
+  let expenses=parseFloat(document.getElementById("expenses").value)||0;
+  let result=income-expenses;
+  let loan=result*0.5;
+  const t = langText[currentLang];
+  document.getElementById("finance-result").innerHTML = `${t.calculateBtn}: ₹${result} <br> Recommended Loan Limit: ₹${loan}`;
+}
+
+// ----------------- SUBSIDY -----------------
+function showSubsidy(){
+  let crop=document.getElementById("crop").value;
+  let text="";
+  if(crop==="wheat") text=currentLang==='hi'? "एमएसपी और उर्वरक सब्सिडी के लिए पात्र।" : currentLang==='ml'? "MSP & വളം സബ്സിഡിക്ക് യോഗ്യമാണ്." : currentLang==='ta'? "MSP & உரம் நிவாரணத்திற்கு தகுதி உள்ளது." : "Eligible for MSP support and fertilizer subsidy.";
+  if(crop==="rice") text=currentLang==='hi'? "सिंचाई और बीज सब्सिडी के लिए पात्र।" : currentLang==='ml'? "സിഞ്ചൈയും വിത്ത് സബ്സിഡിയും ലഭിക്കും." : currentLang==='ta'? "இரிரவை & விதை நிவாரணத்திற்கு தகுதி உள்ளது." : "Eligible for irrigation subsidy and seed subsidy.";
+  if(crop==="cotton") text=currentLang==='hi'? "फसल बीमा और कीटनाशक सब्सिडी के लिए पात्र।" : currentLang==='ml'? "ഫല ഇൻഷുറൻസ് & കീടനാശിനി സബ്സിഡി യോഗ്യമാണ്." : currentLang==='ta'? "பயிர் காப்பீடு & பூச்சிக்கொல்லி நிவாரணத்திற்கு தகுதி உள்ளது." : "Eligible for crop insurance and pesticide subsidy.";
+ if(crop==="tomato") text=currentLang==='hi'? "टमाटर के लिए बीज और कीटनाशक सब्सिडी।" : currentLang==='ml'? "തക്കാളി വിത്ത് & കീടനാശിനി സബ്സിഡി ലഭ്യമാണ്." : currentLang==='ta'? "தக்காளி விதைகள் & பூச்சிக்கொல்லி நிவாரணம்." : "Eligible for tomato seed and pesticide subsidy.";
+  if(crop==="maize") text=currentLang==='hi'? "मक्का के लिए बीज और उर्वरक सब्सिडी।" : currentLang==='ml'? "മക്ക ആറ് വിത്ത് & വളം സബ്സിഡി ലഭ്യമാണ്." : currentLang==='ta'? "சோள & உரம் நிவாரணம்." : "Eligible for maize seed and fertilizer subsidy.";
+  document.getElementById("subsidy-result").textContent=text;
+}
+
+// ----------------- MARKETPLACE -----------------
+function addListing(){
+  const name=document.getElementById("product-name").value;
+  const price=document.getElementById("product-price").value;
+  const verified=document.getElementById("verified").value;
+  if(!name||!price){ 
+    alert(langText[currentLang].fillFields); 
+    return; 
+  }
+  let div=document.createElement("div");
+  div.classList.add("listing");
+  let verifiedText = currentLang==='hi'?"✔ सत्यापित":currentLang==='ml'?"✔ പരിശോധന പൂർത്തിയായി":currentLang==='ta'?"✔ சரிபார்க்கப்பட்டது":"✔ Verified";
+  div.innerHTML=`<b>${name}</b> - ₹${price} ${verified==="yes"? verifiedText :""}`;
+  document.getElementById("market-listings").appendChild(div);
+  document.getElementById("product-name").value="";
+  document.getElementById("product-price").value="";
+}
+
+// ----------------- SOIL/CROP REQUEST -----------------
+function submitRequest(){
+  const name=document.getElementById("farmer-name").value;
+  const crop=document.getElementById("farmer-crop").value;
+  const details=document.getElementById("request-details").value;
+  if(!name||!crop||!details){ 
+    alert(langText[currentLang].fillFields); 
+    return; 
+  }
+  let div=document.createElement("div");
+  div.classList.add("listing");
+
+  let farmerText=currentLang==='hi'?"किसान":currentLang==='ml'?"കർഷകൻ":currentLang==='ta'?"விவசாய்":"Farmer";
+  let cropText=currentLang==='hi'?"फसल":currentLang==='ml'?"വളം":currentLang==='ta'?"பயிர்":"Crop";
+  let requestText=currentLang==='hi'?"जांच":currentLang==='ml'?"അഭ്യർത്ഥന":currentLang==='ta'?"கோரிக்கை":"Request";
+
+  div.innerHTML=`<b>${farmerText}:</b> ${name} <br>
+                 <b>${cropText}:</b> ${crop} <br>
+                 <b>${requestText}:</b> ${details}`;
+  document.getElementById("request-list").appendChild(div);
+  document.getElementById("farmer-name").value="";
+  document.getElementById("farmer-crop").value="";
+  document.getElementById("request-details").value="";
+  alert(currentLang==='hi'? "अनुरोध सफलतापूर्वक सबमिट किया गया!" : currentLang==='ml'? "അഭ്യർത്ഥന വിജയകരമായി സമർപ്പിച്ചു!" : currentLang==='ta'?"கோரிக்கை வெற்றிகரமாக சமர்ப்பிக்கப்பட்டது!":"Request submitted successfully!");
+}
+
+// ----------------- WEATHER -----------------
+async function getWeather(){
+  const city=document.getElementById('city').value;
+  if(!city){ alert(langText[currentLang].fillFields); return; }
+  const apiKey='6ae128bb52c544c192c40951252509';
+  const baseUrl='https://api.weatherapi.com/v1/current.json';
+  try{
+    const res=await fetch(`${baseUrl}?key=${apiKey}&q=${city}&aqi=no`);
+    const data=await res.json();
+    if(data.error){ document.getElementById('weather-info').innerHTML = `<p>Error: ${data.error.message}</p>`; return;}
+    const { name, region, country } = data.location;
+    const { temp_c, condition, humidity, wind_kph } = data.current;
+
+    let weatherLabel=currentLang==='hi'?"मौसम":currentLang==='ml'?"കാലാവസ്ഥ":currentLang==='ta'?"வானிலை":"Weather";
+
+    document.getElementById('weather-info').innerHTML = `
+      <div><strong>${weatherLabel} in ${name}, ${region}, ${country}</strong></div>
+      <div>Temperature🌡️: ${temp_c}°C</div>
+      <div>Condition🌦️: ${condition.text}</div>
+      <div>Humidity💧: ${humidity}%</div>
+      <div>Wind Speed💨: ${wind_kph} km/h</div>`;
+  }catch(err){ document.getElementById('weather-info').innerHTML = `<p>Network error: ${err.message}</p>`; }
+}
+
+// ----------------- EVENT LISTENERS -----------------
+document.addEventListener('DOMContentLoaded', ()=>{
+  updateLanguage();
+  if(loggedIn){
+    document.getElementById("login-section").classList.add("hidden");
+    document.getElementById("app-section").classList.remove("hidden");
+  }
+  document.getElementById("login-btn").addEventListener("click", login);
+  document.getElementById("logout-btn").addEventListener("click", logout);
+  document.getElementById("calculate-btn").addEventListener("click", calculateProfit);
+  document.getElementById("subsidy-btn").addEventListener("click", showSubsidy);
+  document.getElementById("add-listing-btn").addEventListener("click", addListing);
+  document.getElementById("submit-request-btn").addEventListener("click", submitRequest);
+  document.getElementById("weather-btn").addEventListener("click", getWeather);
+  document.getElementById("lang-btn").addEventListener("click", ()=>{
+    if(currentLang==='en') currentLang='hi';
+    else if(currentLang==='hi') currentLang='ml';
+    else if(currentLang==='ml') currentLang='ta';
+    else currentLang='en';
+    localStorage.setItem('lang', currentLang);
+    updateLanguage();
+  });
+});
+</script>
+</body>
+</html>
